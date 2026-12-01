@@ -1,6 +1,7 @@
 import {  useState } from "react"
 import "./popup.css"
 import { getRunningRuntime } from "../../packages/crx-monkey/dist/client/main";
+import logo from '../public/logo.svg';
 
 export default function App() {
     
@@ -13,7 +14,7 @@ export default function App() {
     return  (
     <div className="container">
         <div className="content">
-        <img src="public/logo.svg" width="50px" height="50px" />
+        <img src={logo} width="50px" height="50px" />
         <h1 className="title">CRX MONKEY</h1>
         <p>Count: <span className="counter">{count}</span></p>
         <button className="count-up" onClick={handleClick}>Count</button>
