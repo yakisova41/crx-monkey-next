@@ -71,6 +71,7 @@ export class OutputBundledService implements I_OutputBundledService {
         dist,
         this._defines.content,
         popup_in_userscript,
+        this._defines.popup,
       );
     }
   }
@@ -151,6 +152,7 @@ export class OutputBundledService implements I_OutputBundledService {
       destination,
       this._defines.content,
       popup_in_userscript,
+      this._defines.popup,
     );
   }
 

@@ -1,3 +1,5 @@
+import type { Define } from '../BundlerRegisterer';
+import { createDefinedCode } from '../OutputBundled/utils';
 import { inject, injectable } from 'inversify';
 import type { BuildTarget, CrxmBundlerPlugin, CrxmBundlerPluginWatch } from '../typeDefs';
 import { TYPES } from '../types';
@@ -136,7 +138,7 @@ export class Popup implements I_Popup {
    * Obtain HTML string with userjs resources inlined
    * @returns
    */
-  public async getHtmlInlined() {
+  public async getHtmlInlined(defines: Define[] = []) {
     if (this.parser.userjs === undefined) {
       throw new Error('No parser available, please register.');
     }
@@ -148,7 +150,7 @@ export class Popup implements I_Popup {
     // Refresh Parser
     this.parser.userjs = await this.getParser(this.entry);
 
-    this.resolveInline();
+    this.resolveInline(defines);
     this.applyCssForUserjsPopup();
     await this.injectEncodedAssetesToInline();
 
@@ -303,7 +305,7 @@ export class Popup implements I_Popup {
    */
   private replaceRealScript(rawScript: string) {
     this.scriptReplaces.forEach((scriptStr, i) => {
-      rawScript = rawScript.replace(`__CRXM_REPLACED_SCRIPT_${i}`, scriptStr);
+      rawScript = rawScript.replace(`__CRXM_REPLACED_SCRIPT_${i}`, () => scriptStr);
     });
 
     return rawScript;
@@ -317,7 +319,7 @@ export class Popup implements I_Popup {
    * `__CRXM_REPLACED_SCRIPT_${index}`, and stores the bundled
    * result of that script using the corresponding index.
    */
-  private resolveInline() {
+  private resolveInline(defines: Define[]) {
     const parser = this.parser?.userjs;
     if (parser === undefined) {
       throw new Error('No parser available, please register.');
@@ -331,9 +333,11 @@ export class Popup implements I_Popup {
       const resultStr = decoder.decode(result);
       const varinjection = [`\nvar __crxm_running_env = 'userjs-html_script';\n`].join('\n');
 
-      const escaped =
-        varinjection +
-        resultStr.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('$', '\\$');
+      const code =
+        target.flag === 'html_script'
+          ? createDefinedCode(varinjection + resultStr, defines)
+          : resultStr;
+      const escaped = code.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('$', '\\$');
 
       if (target.flag === 'html_script') {
         const nodes = parser.querySelectorAll(`script[src="${entry}"]`);
@@ -567,7 +571,7 @@ export interface I_Popup {
     outputPath: string;
     resolveManifest: () => void;
   }>;
-  getHtmlInlined(): Promise<string>;
+  getHtmlInlined(defines?: Define[]): Promise<string>;
   getExtensionResources(): Promise<
     { target: BuildTarget; resolveTarget: (newfileName: string) => void }[]
   >;
