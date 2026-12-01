@@ -48,7 +48,7 @@ export async function build() {
     await i18n.copyLocales();
 
     // Register all build targets for bundler from manifest.
-    output.setDefines(await registerer.registerAll());
+    await registerer.registerAll();
 
     userscriptBundler.initialize();
     await userscriptRegisterer.sync();

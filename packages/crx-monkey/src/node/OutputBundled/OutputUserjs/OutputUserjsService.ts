@@ -3,7 +3,7 @@ import { inject, injectable } from 'inversify';
 import type { FilePath, I_CrxmBundler } from '../../typeDefs';
 import { TYPES } from '../../types';
 import type { I_FileSystem } from '../../FileSystem';
-import type { Define } from '../../BundlerRegisterer';
+import type { Define } from '../../typeDefs';
 import type { I_ManifestParser } from '../../manifest/ManifestParser';
 import type { I_Logger } from '../../Logger';
 import chalk from 'chalk';

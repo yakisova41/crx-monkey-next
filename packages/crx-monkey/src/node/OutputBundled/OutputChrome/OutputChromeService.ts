@@ -7,7 +7,7 @@ import MurmurHash3 from 'murmurhash3js';
 import { absoluteGuard, toAbsolute } from '../../file';
 import type { I_FileSystem } from '../../FileSystem';
 import { changeExt, createDefinedCode, crxmVarinjection } from '../utils';
-import type { Define, Defines } from '../../BundlerRegisterer';
+import type { Define, Defines } from '../../typeDefs';
 import type { I_ManifestParser } from '../../manifest/ManifestParser';
 import type { I_ManifestFactory } from '../../manifest/ManifestFactory';
 import type { I_Logger } from '../../Logger';

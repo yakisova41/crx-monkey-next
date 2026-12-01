@@ -1,4 +1,4 @@
-import { Define } from '../BundlerRegisterer';
+import { Define } from '../typeDefs';
 import { FilePath } from '../typeDefs';
 
 export class Codeblock {

@@ -1,5 +1,5 @@
 import { basename } from 'path';
-import { Define } from '../BundlerRegisterer';
+import { Define } from '../typeDefs';
 import { FilePath } from '../typeDefs';
 
 /**

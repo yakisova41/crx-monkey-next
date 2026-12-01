@@ -70,7 +70,7 @@ export async function dev() {
   hmr.setup();
 
   // Register all build targets for bundler from manifest.
-  outputter.setDefines(await registerer.registerAll());
+  await registerer.registerAll();
 
   userscriptBundler.initialize();
   await userscriptRegisterer.sync();
@@ -89,7 +89,7 @@ export async function dev() {
     // Reload manifest from loader
     manifestFactory.initialize();
     // Register all build targets for bundler from manifest.
-    outputter.setDefines(await registerer.registerAll());
+    await registerer.registerAll();
 
     userscriptBundler.initialize();
     userscriptHeaderFactory.initialize();

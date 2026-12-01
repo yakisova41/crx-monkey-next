@@ -243,3 +243,9 @@ type FilePathBrands = {
 export type FilePath<T extends keyof FilePathBrands = 'relative'> = string & {
   readonly [K in FilePathBrands[T]]: unknown;
 };
+
+export interface Define {
+  name: string;
+  value: string;
+}
+export type Defines = Record<'content' | 'sw' | 'popup', Define[]>;
