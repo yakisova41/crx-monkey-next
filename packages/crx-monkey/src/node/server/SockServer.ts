@@ -50,14 +50,23 @@ export class SockServer {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unnecessary-type-constraint
-  public addMsgListener<T extends SockRecieveContent>(listener: SockServerLisntener<T>) {
+  /**
+   * Recieve message from client.
+   * @param listener
+   */
+  public addMsgListener<T extends SockRequest>(listener: SockServerLisntener<T>) {
     this.listeners.push(listener);
   }
 
-  private dispatch<T extends SockRecieveContent>(msg: SockRecieve<T>, target: WebSocket) {
-    this.listeners.forEach((l) => {
-      l(msg, (response) => {
-        this.sendMsg<SockServerResponseContent>(target, response);
+  /**
+   * This function is executed when the server receives a message from a client.
+   * @param msg
+   * @param target
+   */
+  private dispatchAllListener<T extends SockRequest>(recievedMsg: T, target: WebSocket) {
+    this.listeners.forEach((listener) => {
+      listener(recievedMsg, (response) => {
+        this.sendMsg<SockResponse>(target, response);
       });
     });
   }
@@ -69,22 +78,20 @@ export class SockServer {
     });
 
     this._wserver.addListener('connection', (socket) => {
-      this.sendMsg<SockServerResponseConnected>(socket, {
+      // Send connected to client
+      this.sendMsg<SockResponseConnected>(socket, {
         type: 'connected',
         content: null,
+        origin: 'server',
       });
 
+      //Start listener
       socket.addEventListener('message', (e) => {
         if (typeof e.data === 'string') {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const data: SockRecieve<any> = JSON.parse(e.data);
-          this.dispatch(data, e.target);
+          const data: SockRequest = JSON.parse(e.data);
+          this.dispatchAllListener(data, e.target);
         }
-
-        this.sendMsg<SockServerResponseContent>(socket, {
-          type: 'send_ok',
-          content: e.data,
-        });
       });
     });
   }
@@ -93,26 +100,33 @@ export class SockServer {
    * Send reload signal to websocket client.
    * @param token
    */
-  public reload<T>(token: ReloadTokens, data?: T | undefined) {
+  public reload<T>(reloadType: ReloadTokens, data?: T) {
+    const payload: SockResponseReload<T | undefined> = {
+      type: 'reload',
+      content: {
+        reloadType,
+        data,
+      },
+      origin: 'server',
+    };
+
+    this.sendAll(payload);
+
+    this.logger.dispatchDebug(`🔃 Dispatch reload ${chalk.gray('"' + reloadType + '"')}`);
+  }
+
+  public sendMsg<T extends SockResponse>(socket: WebSocket, data: T) {
+    socket.send(JSON.stringify(data));
+  }
+
+  public sendAll<T extends SockResponse>(data: T) {
     if (this._wserver === null) {
       throw new Error('Websocket server has never been setuped');
     }
 
     this._wserver.clients.forEach((client) => {
-      this.sendMsg<SockServerResponseReload | SockServerResponseHMRReload>(client, {
-        type: 'reload',
-        content: { reloadType: token, data },
-      });
+      this.sendMsg(client, data);
     });
-
-    this.logger.dispatchDebug(`🔃 Dispatch reload ${chalk.gray('"' + token + '"')}`);
-  }
-
-  public sendMsg<T extends SockServerResponseContent>(
-    socket: WebSocket,
-    data: SockServerResponse<T>,
-  ) {
-    socket.send(JSON.stringify(data));
   }
 
   public dispose() {
@@ -123,33 +137,68 @@ export class SockServer {
   }
 }
 
-export interface SockServerResponseConnected extends SockServerResponseContent {
+/**
+ * Payload framework used in websocket
+ */
+export interface SockServerPayload<T extends SockServerPayloadData, O extends 'server' | 'client'> {
+  type: T['type'];
+  content: T['content'];
+  origin: O;
+}
+
+/**
+ * The content within the Payload framework used in websocket
+ */
+export interface SockServerPayloadData {
+  type: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  content: any;
+}
+
+/**
+ * Response
+ *
+ * `Server` -> `(this data)` -> `Client`
+ */
+export type SockResponse<T extends SockServerPayloadData = SockServerPayloadData> =
+  SockServerPayload<T, 'server'>;
+
+/**
+ * Request variations.
+ *
+ * `Client` -> `(this data)` -> `Server`
+ */
+export type SockRequest<T extends SockServerPayloadData = SockServerPayloadData> =
+  SockServerPayload<T, 'client'>;
+
+// Response variations
+export type SockResponseConnected = SockResponse<{
   type: 'connected';
   content: null;
-}
+}>;
 
-export interface SockServerResponseReload extends SockServerResponseContent {
+export type SockResponseReload<T = undefined> = SockResponse<{
   type: 'reload';
-  content: { reloadType: ReloadTokens; data: undefined | unknown };
-}
+  content: { reloadType: ReloadTokens; data: T };
+}>;
 
-export interface SockServerResponseHMRReload extends SockServerResponseContent {
-  type: 'reload';
-  content: {
-    reloadType: `HMR_${FilePath<'absolute'>}`;
-    data: { js: string; entryPoint: FilePath<'absolute'> };
-  };
-}
+// For hmr
+export type SockResponseHMRReloadData = {
+  js: string;
+  entryPoint: FilePath<'absolute'>;
+};
+export type SockResponseHMRReload = SockResponse<SockResponseReload<SockResponseHMRReloadData>>;
 
-export interface SockServerRequestSendResult extends SockServerResponseContent {
-  type: 'request_result';
-  content: { entryPoint: FilePath<'absolute'> };
-}
-
-export interface SockServerResponseSendResult extends SockServerResponseContent {
-  type: 'request_result_response';
+export type SockResponseSendResult = SockResponse<{
+  type: 'response_send_result';
   content: { js: string };
-}
+}>;
+
+// Request variations.
+export type SockRequestSendResult = SockRequest<{
+  type: 'request_send_result';
+  content: { entryPoint: FilePath<'absolute'> };
+}>;
 
 export type ReloadTokens =
   | 'RELOAD_CONTENT_SCRIPT'
@@ -160,17 +209,7 @@ export type ReloadTokens =
   | 'ALL'
   | string;
 
-export interface SockServerResponse<T extends SockServerResponseContent> {
-  type: T['type'];
-  content: T['content'];
-}
-export interface SockServerResponseContent {
-  type: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  content: any;
-}
-
-export interface SockServerConsoleRecieved extends SockRecieveContent {
+export interface SockServerConsoleRecieved extends SockRequest {
   type: 'console';
   content: {
     type: 'log' | 'warn' | 'error';
@@ -179,16 +218,7 @@ export interface SockServerConsoleRecieved extends SockRecieveContent {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SockServerLisntener<T extends SockRecieveContent> = (
-  msg: SockRecieve<T>,
-  sendResponse: (response: SockServerResponseContent) => void,
+type SockServerLisntener<T extends SockRequest> = (
+  msg: SockRequest<T>,
+  sendResponse: (response: SockResponse) => void,
 ) => unknown;
-export interface SockRecieve<T extends SockRecieveContent> {
-  type: T['type'];
-  content: T['content'];
-}
-export interface SockRecieveContent {
-  type: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  content: any;
-}

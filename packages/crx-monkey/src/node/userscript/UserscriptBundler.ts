@@ -69,6 +69,7 @@ export class UserscriptBundler implements I_UserscriptBundler {
       popupFrame.style.background = "light-dark(#fff, #333)";
       popupFrame.style.border = "none";
       popupFrame.style.height = "200px";
+      popupFrame.allow = "loopback-network *";
       popupFrame.addEventListener('mouseleave', () => {
         popupFrame.remove();
       }); 
