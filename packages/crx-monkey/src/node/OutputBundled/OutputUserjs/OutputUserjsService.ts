@@ -29,6 +29,7 @@ export class OutputUserjsService implements I_OutputUserjsService {
     destinationFilePath: FilePath<'absolute'>,
     define: Define[],
     popup_in_userscript: boolean,
+    popupDefines: Define[] = [],
   ) {
     const {
       resources: {
@@ -71,7 +72,7 @@ export class OutputUserjsService implements I_OutputUserjsService {
         throw new Error("Popup doesn't exist.");
       }
 
-      const html = await this.popup.getHtmlInlined();
+      const html = await this.popup.getHtmlInlined(popupDefines);
       const popupHtmlPath = popup[0];
       this.userscriptBundler.addPopup(popupHtmlPath, html);
     }
@@ -123,5 +124,6 @@ export interface I_OutputUserjsService {
     destinationFilePath: FilePath<'absolute'>,
     define: Define[],
     popup_in_userscript: boolean,
+    popupDefines?: Define[],
   ): Promise<void>;
 }
