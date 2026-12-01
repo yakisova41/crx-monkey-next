@@ -1,9 +1,10 @@
 import { inject, injectable } from 'inversify';
 import { TYPES } from './types';
 import {
+  SockRequestSendResult,
+  SockResponseHMRReloadData,
+  SockResponseSendResult,
   SockServer,
-  SockServerRequestSendResult,
-  SockServerResponseSendResult,
 } from './server/SockServer';
 import { FilePath, I_HMR } from './typeDefs';
 import { ConfigLoader } from './ConfigLoader';
@@ -24,11 +25,11 @@ export class HMR implements I_HMR {
 
   public setup() {
     this.sockServer.addMsgListener((msg, sendResponse) => {
-      if (msg.type === 'request_result') {
+      if (msg.type === 'request_send_result') {
         // A HMR client requests being sent the build result.
         const {
           content: { entryPoint },
-        } = msg as SockServerRequestSendResult;
+        } = msg as SockRequestSendResult;
 
         if (this.storedResults[entryPoint] === undefined) {
           throw new Error(`The build result of "${entryPoint}" does not found`);
@@ -42,11 +43,12 @@ export class HMR implements I_HMR {
         const code = varinjection + decodedResult;
 
         // Response build result to userjs client
-        const response: SockServerResponseSendResult = {
-          type: 'request_result_response',
+        const response: SockResponseSendResult = {
+          type: 'response_send_result',
           content: {
             js: code,
           },
+          origin: 'server',
         };
 
         sendResponse(response);
@@ -77,15 +79,14 @@ export class HMR implements I_HMR {
       await this.fs.outputFile(resolve(chrome, cacheFileName), code);
     })();
 
-    // for chrome to reload and for userjs
+    // for userjs
     await (async () => {
       const varinjection = [`var __crxm_running_env = 'userjs-html_script_react';`, ''].join('\n');
       const code = varinjection + decodedResult;
-      this.sockServer.reload<SockServerResponseSendResult>('HMR_' + entry, {
-        content: {
-          js: code,
-        },
-        type: 'request_result_response',
+
+      this.sockServer.reload<SockResponseHMRReloadData>('HMR_' + entry, {
+        js: code,
+        entryPoint: entry,
       });
     })();
   }

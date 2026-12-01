@@ -1,9 +1,5 @@
 import { IsolatedConnectorEvent } from 'src/node/isolatedConnector';
-import {
-  SockServerConsoleRecieved,
-  SockServerResponse,
-  SockServerResponseReload,
-} from 'src/node/server/SockServer';
+import { SockResponseReload, SockServerConsoleRecieved } from 'src/node/server/SockServer';
 
 export function developmentContentScript(
   crxContentBuildId: string,
@@ -21,7 +17,7 @@ export function developmentContentScript(
   });
 
   websocket.addEventListener('message', ({ data }) => {
-    const response = JSON.parse(data) as SockServerResponse<SockServerResponseReload>;
+    const response = JSON.parse(data) as SockResponseReload;
 
     if (response.type === 'reload') {
       switch (response.content.reloadType) {
@@ -46,34 +42,37 @@ export function developmentContentScript(
      */
     const handlers: Record<string, () => void> = {
       'console-log': () => {
-        const preload: SockServerConsoleRecieved = {
+        const payload: SockServerConsoleRecieved = {
           type: 'console',
           content: {
             type: 'log',
             contents: data.detail,
           },
+          origin: 'client',
         };
-        websocket.send(JSON.stringify(preload));
+        websocket.send(JSON.stringify(payload));
       },
       'console-error': () => {
-        const preload: SockServerConsoleRecieved = {
+        const payload: SockServerConsoleRecieved = {
           type: 'console',
           content: {
             type: 'error',
             contents: data.detail,
           },
+          origin: 'client',
         };
-        websocket.send(JSON.stringify(preload));
+        websocket.send(JSON.stringify(payload));
       },
       'console-warn': () => {
-        const preload: SockServerConsoleRecieved = {
+        const payload: SockServerConsoleRecieved = {
           type: 'console',
           content: {
             type: 'warn',
             contents: data.detail,
           },
+          origin: 'client',
         };
-        websocket.send(JSON.stringify(preload));
+        websocket.send(JSON.stringify(payload));
       },
     };
 

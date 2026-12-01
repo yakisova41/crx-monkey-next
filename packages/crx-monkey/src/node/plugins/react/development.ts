@@ -1,10 +1,9 @@
 import {
-  SockServerRequestSendResult,
-  SockServerResponse,
-  SockServerResponseContent,
-  SockServerResponseHMRReload,
-  SockServerResponseReload,
-  SockServerResponseSendResult,
+  SockRequestSendResult,
+  SockResponse,
+  SockResponseHMRReloadData,
+  SockResponseReload,
+  SockResponseSendResult,
 } from 'src/node/server/SockServer';
 import { FilePath } from 'src/node/typeDefs';
 
@@ -24,27 +23,28 @@ export async function developmentReact(
   });
 
   ws.addEventListener('message', async ({ data }) => {
-    const response = JSON.parse(data) as SockServerResponse<SockServerResponseContent>;
+    const response = JSON.parse(data) as SockResponse;
 
     if (response.type === 'connected') {
       if (typeof chrome.runtime === 'undefined') {
-        const data: SockServerRequestSendResult = {
-          type: 'request_result',
+        const data: SockRequestSendResult = {
+          type: 'request_send_result',
           content: {
             entryPoint,
           },
+          origin: 'client',
         };
 
         ws.send(JSON.stringify(data));
       }
     }
 
-    if (response.type === 'request_result_response') {
+    if (response.type === 'response_send_result') {
       console.log('[crxm] hmr initial loading...');
 
       const {
         content: { js },
-      } = response as SockServerResponseSendResult;
+      } = response as SockResponseSendResult;
 
       if (__crxm_running_env.split('-')[0] === 'userjs') {
         // userjs
@@ -53,14 +53,14 @@ export async function developmentReact(
     }
 
     if (response.type === 'reload') {
-      const data = response as SockServerResponseReload;
+      const data = response as SockResponseReload;
 
       if (data.content.reloadType === 'HMR_' + entryPoint) {
         const {
           content: {
             data: { js, entryPoint },
           },
-        } = response as SockServerResponse<SockServerResponseHMRReload>;
+        } = response as SockResponseReload<SockResponseHMRReloadData>;
 
         console.log('[crxm] hmr loading...');
 

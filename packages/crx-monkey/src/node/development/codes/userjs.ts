@@ -1,7 +1,7 @@
 import {
+  SockResponse,
+  SockResponseReload,
   SockServerConsoleRecieved,
-  SockServerResponse,
-  SockServerResponseReload,
 } from 'src/node/server/SockServer';
 import { IsolatedConnectorEvent } from './extension';
 
@@ -21,10 +21,14 @@ export function userjs(
     const websocket = new WebSocket(`ws://${host}:${websocketPort}`);
 
     websocket.addEventListener('message', ({ data }) => {
-      const { type, content } = JSON.parse(data) as SockServerResponse<SockServerResponseReload>;
+      const response = JSON.parse(data) as SockResponse;
 
-      if (type === 'reload') {
-        switch (content.reloadType) {
+      if (response.type === 'reload') {
+        const {
+          content: { reloadType },
+        } = response as SockResponseReload;
+
+        switch (reloadType) {
           case 'RELOAD_CSS':
           case 'RELOAD_CONTENT_SCRIPT':
           case 'RELOAD_POPUP_HTML':
@@ -51,34 +55,37 @@ export function userjs(
          */
         const handlers: Record<string, () => void> = {
           'console-log': () => {
-            const preload: SockServerConsoleRecieved = {
+            const payload: SockServerConsoleRecieved = {
               type: 'console',
               content: {
                 type: 'log',
                 contents: data.detail,
               },
+              origin: 'client',
             };
-            websocket.send(JSON.stringify(preload));
+            websocket.send(JSON.stringify(payload));
           },
           'console-error': () => {
-            const preload: SockServerConsoleRecieved = {
+            const payload: SockServerConsoleRecieved = {
               type: 'console',
               content: {
                 type: 'error',
                 contents: data.detail,
               },
+              origin: 'client',
             };
-            websocket.send(JSON.stringify(preload));
+            websocket.send(JSON.stringify(payload));
           },
           'console-warn': () => {
-            const preload: SockServerConsoleRecieved = {
+            const payload: SockServerConsoleRecieved = {
               type: 'console',
               content: {
                 type: 'warn',
                 contents: data.detail,
               },
+              origin: 'client',
             };
-            websocket.send(JSON.stringify(preload));
+            websocket.send(JSON.stringify(payload));
           },
         };
 
