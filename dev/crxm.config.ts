@@ -13,9 +13,14 @@ const config = defineConfig({
   popup_in_userscript: true,
   manifest: './manifest.ts',
   watch: {
-    '\\.(ts|js)x$': tsBundlerWatch({
+    '\\.(ts|js)x$': reactWatch({
       esbuild: {
         plugins: [esbuildCSSPlugin()],
+        loader: {
+          '.svg': 'dataurl',
+          '.png': 'dataurl',
+          '.jpg': 'dataurl',
+        },
       },
     }),
     '\\.(ts|js)$': tsBundlerWatch(),
