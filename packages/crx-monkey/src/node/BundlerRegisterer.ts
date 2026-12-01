@@ -30,7 +30,7 @@ export class BundlerRegisterer implements I_BundlerRegisterer {
   /**
    * Register all build targets for bundler from manifest.
    */
-  public async registerAll() {
+  public async registerAll(): Promise<void> {
     const fileChangeResult = this.fileChangeCheck();
 
     /**
@@ -91,13 +91,6 @@ export class BundlerRegisterer implements I_BundlerRegisterer {
     fileChangeResult.html.removed.forEach(async (htmlEntry) => {
       this.popup.remove(htmlEntry);
     });
-
-    const { define } = this.configLoader.useConfig();
-    return {
-      content: Object.entries(define.contentscripts ?? {}).map(([name, value]) => ({ name, value })),
-      sw: Object.entries(define.sw ?? {}).map(([name, value]) => ({ name, value })),
-      popup: Object.entries(define.popup ?? {}).map(([name, value]) => ({ name, value })),
-    } satisfies Defines;
   }
 
   private getAppropriatePlugin<T extends 'watch' | 'build'>(
@@ -265,8 +258,4 @@ export class BundlerRegisterer implements I_BundlerRegisterer {
   }
 }
 
-export interface Define {
-  name: string;
-  value: string;
-}
-export type Defines = Record<'content' | 'sw' | 'popup', Define[]>;
+export type { Define, Defines } from './typeDefs';

@@ -1,7 +1,7 @@
 import { inject, injectable } from 'inversify';
 import type { I_ConfigLoader } from '../ConfigLoader';
 import { TYPES } from '../types';
-import type { Defines } from '../BundlerRegisterer';
+import type { Defines } from '../typeDefs';
 import type { I_OutputChromeService } from './OutputChrome/OutputChromeService';
 import { toAbsolute } from '../file';
 import type { I_OutputUserjsService } from './OutputUserjs/OutputUserjsService';
@@ -27,11 +27,17 @@ export class OutputBundledService implements I_OutputBundledService {
     @inject(TYPES.ManifestParser) private readonly manifestParser: I_ManifestParser,
   ) {}
 
-  private _defines: Defines = {
-    content: [],
-    sw: [],
-    popup: [],
-  };
+  private get defines(): Defines {
+    const { define } = this.configLoader.useConfig();
+    return {
+      content: Object.entries(define.contentscripts ?? {}).map(([name, value]) => ({
+        name,
+        value,
+      })),
+      sw: Object.entries(define.sw ?? {}).map(([name, value]) => ({ name, value })),
+      popup: Object.entries(define.popup ?? {}).map(([name, value]) => ({ name, value })),
+    };
+  }
 
   public async cleanupDist() {
     const { output } = this.configLoader.useConfig();
@@ -60,7 +66,7 @@ export class OutputBundledService implements I_OutputBundledService {
       // Enabled that building chrome ext.
       const dist = toAbsolute(resolve(configDir, output.chrome));
 
-      await this.outputChromeService.outputAll(dist, this._defines, config, configDir);
+      await this.outputChromeService.outputAll(dist, this.defines, config, configDir);
     }
 
     if (output.userjs !== undefined) {
@@ -69,9 +75,9 @@ export class OutputBundledService implements I_OutputBundledService {
 
       await this.outputUserjsService.outputUserjsBundled(
         dist,
-        this._defines.content,
+        this.defines.content,
         popup_in_userscript,
-        this._defines.popup,
+        this.defines.popup,
       );
     }
   }
@@ -89,7 +95,7 @@ export class OutputBundledService implements I_OutputBundledService {
       entryPoint,
       raw.scriptResources.content[index],
       dist,
-      this._defines.content,
+      this.defines.content,
     );
     await this.outputChromeService.outputManifest(dist);
   }
@@ -115,7 +121,7 @@ export class OutputBundledService implements I_OutputBundledService {
     if (scriptResources.sw[0] !== entryPoint) {
       throw new Error(`Service worker "${entryPoint}" is not registered in the manifest.`);
     }
-    await this.outputChromeService.outputServiceWorker(dist, this._defines.sw);
+    await this.outputChromeService.outputServiceWorker(dist, this.defines.sw);
     await this.outputChromeService.outputManifest(dist);
   }
 
@@ -126,7 +132,7 @@ export class OutputBundledService implements I_OutputBundledService {
     const { htmlResources } = this.manifestParser.parseResult.resources;
     if (htmlResources.popup.includes(entryPoint)) {
       await this.popup.register(entryPoint);
-      await this.outputChromeService.outputPopup(dist, this._defines.popup);
+      await this.outputChromeService.outputPopup(dist, this.defines.popup);
       await this.outputChromeService.outputManifest(dist);
       return;
     }
@@ -137,7 +143,7 @@ export class OutputBundledService implements I_OutputBundledService {
       throw new Error(`Popup resource "${entryPoint}" is not registered.`);
     }
     if (resource.target.flag === 'html_script') {
-      await this.outputChromeService.outputPopupScript(entryPoint, dist, this._defines.popup);
+      await this.outputChromeService.outputPopupScript(entryPoint, dist, this.defines.popup);
     } else {
       await this.outputChromeService.outputPopupCss(entryPoint, dist);
     }
@@ -150,9 +156,9 @@ export class OutputBundledService implements I_OutputBundledService {
     const { popup_in_userscript } = this.configLoader.useConfig();
     await this.outputUserjsService.outputUserjsBundled(
       destination,
-      this._defines.content,
+      this.defines.content,
       popup_in_userscript,
-      this._defines.popup,
+      this.defines.popup,
     );
   }
 
@@ -161,10 +167,6 @@ export class OutputBundledService implements I_OutputBundledService {
     if (destination === undefined) return;
 
     return toAbsolute(resolve(dirname(this.configLoader.useConfigPath()), destination));
-  }
-
-  public setDefines(defines: Defines) {
-    this._defines = defines;
   }
 }
 
@@ -178,5 +180,4 @@ export interface I_OutputBundledService {
   outputUserjs(): Promise<void>;
   cleanupDist(): Promise<void>;
   outputAll(): Promise<void>;
-  setDefines(defines: Defines): void;
 }

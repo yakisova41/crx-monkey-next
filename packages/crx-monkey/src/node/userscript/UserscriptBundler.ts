@@ -6,7 +6,7 @@ import { TYPES } from '../types';
 import { ConfigLoader } from '../ConfigLoader';
 import { Codeblock, I_Codeblock } from './CodeBlock';
 import { FilePath } from '../typeDefs';
-import { Define } from '../BundlerRegisterer';
+import { Define } from '../typeDefs';
 import { createDefinedCode, crxmVarinjection } from '../OutputBundled/utils';
 
 /**
