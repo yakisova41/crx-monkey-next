@@ -58,7 +58,7 @@ export async function developmentReact(
       if (data.content.reloadType === 'HMR_' + entryPoint) {
         const {
           content: {
-            data: { js, entryPoint },
+            data: { js },
           },
         } = response as SockResponseReload<SockResponseHMRReloadData>;
 
@@ -68,7 +68,7 @@ export async function developmentReact(
           // userjs
           await loadByString(js);
         } else {
-          await loadFile(entryPoint);
+          await loadFile(cacheFileName);
         }
       }
     }
